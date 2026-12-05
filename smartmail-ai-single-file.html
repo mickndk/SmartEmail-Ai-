@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartMail AI</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#667085;--bd:#e3e6ee;--ac:#4f46e5;--acx:#fff;
+--ur:#dc2626;--im:#d97706;--no:#16a34a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1117;--card:#181b24;--tx:#eceef4;--mu:#9aa1b2;--bd:#2a2f3c;--ac:#818cf8;--acx:#0f1117;--ur:#f87171;--im:#fbbf24;--no:#4ade80}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1117;--card:#181b24;--tx:#eceef4;--mu:#9aa1b2;--bd:#2a2f3c;--ac:#818cf8;--acx:#0f1117;--ur:#f87171;--im:#fbbf24;--no:#4ade80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0}h1 span{color:var(--ac)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sub{color:var(--mu);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 14px}
+.stat b{display:block;font-size:24px}.stat small{color:var(--mu)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+select,input,textarea,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 10px}
+button{cursor:pointer}button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.row{padding:10px 14px;border-bottom:1px solid var(--bd);cursor:pointer;border-left:4px solid transparent}
+.row:last-child{border-bottom:0}.row.sel{background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.row.Urgent{border-left-color:var(--ur)}.row.Important{border-left-color:var(--im)}.row.Normal{border-left-color:var(--no)}
+.row .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.row .s{color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);margin:4px 4px 0 0;color:var(--mu)}
+.tag.Urgent{color:var(--ur);border-color:var(--ur)}.tag.Important{color:var(--im);border-color:var(--im)}.tag.Normal{color:var(--no);border-color:var(--no)}
+.tag.od{background:var(--ur);color:#fff;border-color:var(--ur)}.tag.done{color:var(--no);border-color:var(--no)}
+.det{padding:14px}.det h2{margin:0 0 4px;font-size:18px}
+.body{background:var(--bg);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin:10px 0}
+textarea{width:100%;min-height:170px;resize:vertical}
+.note{font-size:13px;color:var(--mu);margin:6px 0}
+.empty{padding:30px;text-align:center;color:var(--mu)}
+.new{display:none;padding:12px;margin-bottom:12px;gap:8px;flex-direction:column}.new.on{display:flex}
+details{margin-top:14px}summary{cursor:pointer;color:var(--mu)}
+.kb div{padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><h1>✉️ SmartMail <span>AI</span></h1><div class="sub">Classify, prioritise, draft, track and route incoming email. Employees approve every reply.</div></div>
+ <div class="bar" style="margin:0"><button id="adv">⏩ Advance clock +4h</button><button id="nb" class="p">+ Simulate incoming email</button></div>
+</header>
+<div class="stats" id="stats"></div>
+<div class="panel new" id="newf">
+ <input id="nf" placeholder="From (e.g. Thandi Mokoena)">
+ <input id="ns" placeholder="Subject">
+ <textarea id="nbody" style="min-height:90px" placeholder="Write the customer’s email…"></textarea>
+ <div><button id="nadd" class="p">Receive email</button></div>
+</div>
+<div class="bar">
+ <select id="fd"><option value="">All departments</option></select>
+ <select id="fp"><option value="">All priorities</option><option>Urgent</option><option>Important</option><option>Normal</option></select>
+ <select id="fs"><option value="">All statuses</option><option value="open">Awaiting response</option><option value="od">Overdue</option><option value="done">Answered</option></select>
+</div>
+<div class="grid">
+ <div class="panel" id="list"></div>
+ <div class="panel" id="det"></div>
+</div>
+<details><summary>Approved FAQ knowledge base</summary><div class="kb panel det" id="kb"></div></details>
+</div>
+<script>
+const stats_el=document.getElementById("stats"),list_el=document.getElementById("list");
+const DEPT={"Billing":"Finance","Technical support":"IT Support","Application enquiry":"Admissions","Complaint":"Customer Service","Cancellation":"Customer Service","Recruitment":"HR","General enquiry":"Customer Service"};
+const RULES=[["Complaint",/complain|unacceptable|disappointed|terrible|legal|lawyer|attorney|sue\b|ombud/i],["Cancellation",/cancel/i],["Billing",/payment|invoice|refund|billing|charged|reflect|debit/i],["Application enquiry",/application|apply|applied/i],["Technical support",/login|log in|password|account|error|access|app\b|website|down\b/i],["Recruitment",/vacanc|job|cv\b|career|position|recruit/i]];
+const SLA={Urgent:2,Important:8,Normal:24};
+const KB=[
+ {q:"What are your operating hours?",k:/hours|open\b|opening|close\b|closing/i,a:"Our offices are open Monday to Friday, 08:00 to 17:00, and Saturday 09:00 to 13:00. We are closed on Sundays and public holidays."},
+ {q:"How do I apply?",k:/how (do|can) i apply|how to apply|apply online/i,a:"You can apply online through our website. Complete the application form, upload your supporting documents and submit. You will receive a reference number by email."},
+ {q:"What documents do I need?",k:/documents|docs|required\b/i,a:"Please provide a certified copy of your ID, proof of address (not older than 3 months) and your latest proof of income."},
+ {q:"How long does delivery take?",k:/delivery|deliver\b|shipping/i,a:"Standard delivery takes 3 to 5 working days. Express delivery takes 1 to 2 working days."},
+ {q:"Where are your offices located?",k:/where.*(office|branch)|located|address|directions/i,a:"Our head office is at 10 Main Street, Johannesburg. Branch locations are listed on our website."}];
+const BODIES={
+ "Billing":"We apologise for the inconvenience. We would be happy to assist you with your payment enquiry.\n\nPlease provide your payment reference or proof of payment so that our team can investigate the matter.",
+ "Technical support":"We are sorry you are experiencing difficulties with your account.\n\nPlease share your registered email address and a short description (or screenshot) of the problem, and our IT Support team will assist you as soon as possible.",
+ "Application enquiry":"Thank you for your interest and for submitting your application.\n\nPlease reply with your application reference number so that our Admissions team can check the current status and update you.",
+ "Complaint":"We sincerely apologise for the experience you have described. Your concern is important to us and has been escalated to a senior member of our Customer Service team, who will contact you shortly.\n\nPlease share any reference numbers or documents that will help us investigate.",
+ "Cancellation":"We are sorry to hear that you wish to cancel.\n\nTo process your request we need to verify your identity. Please confirm your full name, ID number and policy or account number. A consultant will contact you to confirm the cancellation terms.",
+ "Recruitment":"Thank you for your interest in working with us.\n\nPlease send your CV and a short cover letter to our HR team, quoting the position you are applying for. Shortlisted candidates will be contacted.",
+ "General enquiry":"Thank you for contacting us.\n\nWe have received your enquiry and a member of our team will respond with the information you need."};
+let nid=1,sel=null,now=0;
+const E=[];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function analyse(m){
+ const t=m.subject+" "+m.body;let cat="General enquiry";
+ for(const[c,r]of RULES)if(r.test(t)){cat=c;break}
+ let pri="Normal";
+ if(/legal|lawyer|attorney|sue\b|fraud|urgent|immediately|ombud|serious|outage|unacceptable/i.test(t))pri="Urgent";
+ else if(/claim|pending|update|follow|still|not reflect|yesterday|cancel|weeks?\b/i.test(t)||["Billing","Cancellation","Complaint"].includes(cat))pri="Important";
+ const faq=cat==="General enquiry"||/hours|documents|delivery|located|how (do|can) i apply/i.test(t)?KB.find(f=>f.k.test(t)):null;
+ m.cat=faq&&cat==="General enquiry"?"General enquiry":cat;m.pri=pri;m.dept=DEPT[m.cat];m.faq=faq||null;
+ m.sensitive=pri==="Urgent"||["Complaint","Cancellation"].includes(m.cat);
+ const first=m.name.split(" ")[0];
+ const g=`Good day ${first},\n\nThank you for contacting us.\n\n`;
+ m.draft=(faq?g+faq.a+"\n\nPlease let us know if there is anything else we can help with.":g+BODIES[m.cat])+"\n\nKind regards,\nCustomer Support Team";
+}
+function add(name,subject,body,age,status){
+ const m={id:nid++,name,subject,body,age,status:status||"open"};analyse(m);if(m.status==="done")m.sent=m.draft;E.push(m);return m}
+const seed=[
+ ["Sipho Dlamini","Payment not reflecting","Good morning,\n\nI made a payment yesterday, but it is still not reflecting on my account. Could you please assist me?\n\nRegards, Sipho",3],
+ ["Lerato Nkosi","Legal action","This is my third email. My claim is still pending and if I don’t get feedback immediately I will contact my lawyer.",1],
+ ["Ayesha Patel","Application status","Hi, I want to know the status of my application submitted two weeks ago.",9],
+ ["Johan van Wyk","Can’t log in","I need assistance with my account, I get an error when I try to log in.",5],
+ ["Naledi Khumalo","Cancel my policy","I want to cancel my policy with effect from next month.",30],
+ ["Tebogo Mahlangu","Operating hours","What are your operating hours on Saturdays?",2],
+ ["Pieter Botha","Complaint about service","I am very disappointed. The service I received at your branch was terrible and I have a complaint to lodge.",12],
+ ["Zanele Mthembu","Vacancy enquiry","Do you have any vacancies? I would like to send my CV.",6],
+ ["Kabelo Sithole","Documents required","What documents do I need to submit with my form?",4,"done"],
+ ["Megan Naidoo","Delivery time","How long does delivery take to Durban?",1]];
+seed.forEach(s=>add(s[0],s[1],s[2],s[3],s[4]));
+const ord={Urgent:0,Important:1,Normal:2};
+const over=m=>m.status==="open"&&m.age>SLA[m.pri];
+function stats(){
+ const open=E.filter(m=>m.status==="open");
+ const d=[["Emails received",E.length],["Answered",E.length-open.length],["Awaiting response",open.length],["Urgent",open.filter(m=>m.pri==="Urgent").length],["Overdue",open.filter(over).length]];
+ stats_el.innerHTML=d.map(x=>`<div class="stat"><b>${x[1]}</b><small>${x[0]}</small></div>`).join("")}
+function filtered(){
+ return E.filter(m=>(!fd.value||m.dept===fd.value)&&(!fp.value||m.pri===fp.value)&&(!fs.value||(fs.value==="od"?over(m):m.status===fs.value)))
+  .sort((a,b)=>(a.status==="done")-(b.status==="done")||ord[a.pri]-ord[b.pri]||b.age-a.age)}
+function ago(h){return h<1?"just now":h<24?Math.floor(h)+"h ago":Math.floor(h/24)+"d ago"}
+function list(){
+ const L=filtered();
+ list_el.innerHTML=L.length?L.map(m=>`<div class="row ${m.pri}${m.id===sel?" sel":""}" data-id="${m.id}"><div class="t"><span>${esc(m.name)}</span><span class="sub">${ago(m.age)}</span></div><div class="s">${esc(m.subject)} — ${esc(m.body.replace(/\n/g," "))}</div><span class="tag ${m.pri}">${m.pri}</span><span class="tag">${m.cat}</span><span class="tag">→ ${m.dept}</span>${over(m)?'<span class="tag od">Overdue</span>':""}${m.status==="done"?'<span class="tag done">Answered</span>':""}</div>`).join(""):'<div class="empty">No emails match these filters.</div>'}
+function detail(){
+ const m=E.find(x=>x.id===sel);
+ if(!m){det.innerHTML='<div class="empty">Select an email to review the AI classification and suggested reply.</div>';return}
+ det.innerHTML=`<div class="det"><h2>${esc(m.subject)}</h2><div class="sub">From ${esc(m.name)} · ${ago(m.age)}</div>
+ <span class="tag ${m.pri}">${m.pri} priority</span><span class="tag">${m.cat}</span><span class="tag">Assigned: ${m.dept}</span>${m.faq?'<span class="tag">FAQ match</span>':""}${over(m)?'<span class="tag od">Overdue (SLA '+SLA[m.pri]+'h)</span>':""}
+ <div class="body">${esc(m.body)}</div>
+ ${m.status==="done"?`<div class="note">Reply sent:</div><div class="body">${esc(m.sent)}</div>`:`
+ <div class="note">${m.faq?"Drafted from the approved FAQ answer: “"+esc(m.faq.q)+"”.":"AI suggested response"}${m.sensitive?" This is a sensitive email, so it is never sent automatically. Please review carefully.":""}</div>
+ <textarea id="dr">${esc(m.draft)}</textarea>
+ <div class="bar" style="margin-top:8px"><button class="p" id="send">Approve &amp; send</button><button id="reset">Reset draft</button><select id="reas">${Object.keys(BODIES).map(c=>`<option${c===m.cat?" selected":""}>${c}</option>`).join("")}</select><button id="recat">Reclassify</button></div>`}</div>`;
+ if(m.status!=="done"){
+  send.onclick=()=>{m.sent=dr.value;m.status="done";render()};
+  reset.onclick=()=>{dr.value=m.draft};
+  recat.onclick=()=>{m.cat=reas.value;m.dept=DEPT[m.cat];m.faq=null;m.draft=`Good day ${m.name.split(" ")[0]},\n\nThank you for contacting us.\n\n${BODIES[m.cat]}\n\nKind regards,\nCustomer Support Team`;render()}}}
+function render(){stats();list();detail()}
+list_el.onclick=e=>{const r=e.target.closest(".row");if(r){sel=+r.dataset.id;render()}};
+[fd,fp,fs].forEach(x=>x.onchange=()=>{list()});
+adv.onclick=()=>{E.forEach(m=>{if(m.status==="open")m.age+=4});render()};
+nb.onclick=()=>newf.classList.toggle("on");
+nadd.onclick=()=>{if(!nbody.value.trim())return;const m=add(nf.value.trim()||"Customer",ns.value.trim()||"(no subject)",nbody.value.trim(),0);nf.value=ns.value=nbody.value="";sel=m.id;newf.classList.remove("on");render()};
+kb.innerHTML=KB.map(f=>`<div><b>${esc(f.q)}</b><br><span class="sub">${esc(f.a)}</span></div>`).join("");
+[...new Set(Object.values(DEPT))].forEach(d=>fd.insertAdjacentHTML("beforeend",`<option>${d}</option>`));
+render();
+</script>
+</body>
+</html>

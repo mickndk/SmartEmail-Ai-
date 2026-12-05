@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartMail AI</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><h1>✉️ SmartMail <span>AI</span></h1><div class="sub">Classify, prioritise, draft, track and route incoming email. Employees approve every reply.</div></div>
+ <div class="bar" style="margin:0"><button id="adv">⏩ Advance clock +4h</button><button id="nb" class="p">+ Simulate incoming email</button></div>
+</header>
+<div class="stats" id="stats"></div>
+<div class="panel new" id="newf">
+ <input id="nf" placeholder="From (e.g. Thandi Mokoena)">
+ <input id="ns" placeholder="Subject">
+ <textarea id="nbody" style="min-height:90px" placeholder="Write the customer’s email…"></textarea>
+ <div><button id="nadd" class="p">Receive email</button></div>
+</div>
+<div class="bar">
+ <select id="fd"><option value="">All departments</option></select>
+ <select id="fp"><option value="">All priorities</option><option>Urgent</option><option>Important</option><option>Normal</option></select>
+ <select id="fs"><option value="">All statuses</option><option value="open">Awaiting response</option><option value="od">Overdue</option><option value="done">Answered</option></select>
+</div>
+<div class="grid">
+ <div class="panel" id="list"></div>
+ <div class="panel" id="det"></div>
+</div>
+<details><summary>Approved FAQ knowledge base</summary><div class="kb panel det" id="kb"></div></details>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
